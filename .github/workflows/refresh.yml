@@ -61,7 +61,7 @@ jobs:
             "assets/chart-meta.json"
           )
           foreach ($f in $files) {
-            if (Test-Path $f) { git add -- $f }
+            if (Test-Path $f) { git add -f -- $f }
           }
           if (git diff --cached --quiet) {
             Write-Host "Chart is already up to date."
