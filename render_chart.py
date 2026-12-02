@@ -30,7 +30,12 @@ FONT = ["Segoe UI", "Arial", "sans-serif"]
 TITLE_Y = 52
 XLABEL_Y = 606
 BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
-BOT_SUBJECT = "docs: refresh project chart"
+CHART_SUBJECTS = (
+    "docs: refresh project chart",
+    "docs: add hand-drawn",
+    "docs: place project chart",
+    "ci: refresh project chart",
+)
 CHART_FILES = {
     "assets/commit-history.svg",
     "assets/project-composition.svg",
@@ -304,7 +309,7 @@ def collect_line():
         if len(parts) < 4:
             continue
         sha, ts, email, subject = parts
-        if email == BOT_EMAIL or subject.startswith(BOT_SUBJECT):
+        if email == BOT_EMAIL or subject.startswith(CHART_SUBJECTS):
             continue
         commits.append((int(ts), sha))
     commits.sort()
