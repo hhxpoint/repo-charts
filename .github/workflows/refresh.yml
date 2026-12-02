@@ -1,0 +1,71 @@
+name: Refresh project chart
+
+on:
+  workflow_call:
+    inputs:
+      kind:
+        description: "Chart kind: line (commit history) or bars (project composition)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: repo-chart-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch chart kit
+        shell: pwsh
+        run: |
+          $dst = Join-Path $env:RUNNER_TEMP "repo-charts"
+          Remove-Item -Recurse -Force $dst -ErrorAction SilentlyContinue
+          git clone --quiet --depth 1 "https://github.com/${{ github.repository_owner }}/repo-charts.git" $dst
+          if (-not (Test-Path (Join-Path $dst "render_chart.py"))) { throw "chart kit not found" }
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install matplotlib
+        shell: pwsh
+        run: python -m pip install --quiet --disable-pip-version-check "matplotlib==3.10.8"
+
+      - name: Render chart
+        shell: pwsh
+        run: |
+          python "$env:RUNNER_TEMP\repo-charts\render_chart.py" `
+            --kind "${{ inputs.kind }}" `
+            --repo "${{ github.repository }}"
+
+      - name: Commit and push
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $files = @(
+            "README.md",
+            "assets/commit-history.svg",
+            "assets/project-composition.svg",
+            "assets/chart-meta.json"
+          )
+          foreach ($f in $files) {
+            if (Test-Path $f) { git add -- $f }
+          }
+          if (git diff --cached --quiet) {
+            Write-Host "Chart is already up to date."
+            exit 0
+          }
+          git commit -m "docs: refresh project chart"
+          git push
