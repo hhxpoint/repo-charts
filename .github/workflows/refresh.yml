@@ -68,4 +68,20 @@ jobs:
             exit 0
           }
           git commit -m "docs: refresh project chart"
-          git push
+          $branch = "${{ github.ref_name }}"
+          for ($i = 1; $i -le 3; $i++) {
+            git pull --rebase --autostash origin $branch
+            if ($LASTEXITCODE -ne 0) {
+              Write-Host "rebase failed, attempt $i"
+              Start-Sleep -Seconds 10
+              continue
+            }
+            git push
+            if ($LASTEXITCODE -eq 0) {
+              Write-Host "chart pushed"
+              exit 0
+            }
+            Write-Host "push rejected, attempt $i"
+            Start-Sleep -Seconds 10
+          }
+          throw "could not push chart update after 3 attempts"
